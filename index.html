@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Highway Drone Corridor — 3D GIS Viewer</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- MapLibre GL JS -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <!-- PMTiles -->
+  <script src="https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js"></script>
+
+  <!-- Turf.js (spatial calculations, distance, area, nearest chainage) -->
+  <script src="https://unpkg.com/@turf/turf@7.1.0/turf.min.js"></script>
+
+  <!-- Chart.js (longitudinal elevation profile) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Map Canvas -->
+  <div id="map-container">
+    <div id="map"></div>
+    <div id="compare-map" class="hidden"></div>
+    <div id="swipe-divider" class="hidden">
+      <div class="swipe-handle" title="Drag to compare Satellite vs. Drone Ortho">
+        <span>◀</span><span>▶</span>
+      </div>
+      <div class="swipe-label swipe-label-left">Satellite Basemap</div>
+      <div class="swipe-label swipe-label-right">Drone Orthomosaic</div>
+    </div>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">3D GIS</div>
+      <div>
+        <h1 id="project-title">Highway Drone Corridor</h1>
+        <p id="project-subtitle">Loading corridor metadata...</p>
+      </div>
+    </div>
+
+    <!-- Chainage Navigator -->
+    <div class="chainage-nav">
+      <div class="search-wrap">
+        <input
+          id="chainage-search"
+          type="text"
+          placeholder="Jump to chainage (e.g. 176+450)..."
+          autocomplete="off"
+        />
+        <div id="chainage-suggestions" class="suggestions hidden"></div>
+      </div>
+      <div class="scrubber-wrap" title="Scrub along highway chainage">
+        <span class="scrubber-end" id="ch-start-lbl">173+850</span>
+        <input id="chainage-scrubber" type="range" min="0" max="100" value="0" />
+        <span class="scrubber-end" id="ch-end-lbl">180+650</span>
+      </div>
+    </div>
+
+    <!-- Toolbar Actions -->
+    <div class="toolbar">
+      <button id="btn-2d3d" class="tool-btn active" title="Toggle 2D Plan / 3D Perspective">
+        <span class="btn-icon">⛰</span>
+        <span id="lbl-2d3d">3D View</span>
+      </button>
+      <button id="btn-reset" class="tool-btn" title="Fit Full Corridor Extent">
+        <span class="btn-icon">⌖</span>
+        <span>Fit All</span>
+      </button>
+      <button id="btn-measure-dist" class="tool-btn" title="Measure Distance along Surface">
+        <span class="btn-icon">📏</span>
+        <span>Distance</span>
+      </button>
+      <button id="btn-measure-area" class="tool-btn" title="Measure Polygon Area">
+        <span class="btn-icon">⬠</span>
+        <span>Area</span>
+      </button>
+      <button id="btn-swipe" class="tool-btn" title="Swipe Compare Ortho vs. Satellite">
+        <span class="btn-icon">◧</span>
+        <span>Swipe</span>
+      </button>
+      <button id="btn-profile" class="tool-btn active" title="Toggle Longitudinal Elevation Profile">
+        <span class="btn-icon">📈</span>
+        <span>Profile</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Data Status Banner (auto-updates based on detected PMTiles) -->
+  <div id="data-status-pill" class="status-pill">
+    <span class="status-dot"></span>
+    <span id="data-status-text">Checking layers...</span>
+  </div>
+
+  <!-- Left Collapsible Layer Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <span>Layers &amp; Terrain</span>
+      <button id="btn-toggle-sidebar" class="icon-btn" title="Collapse/Expand Panel">◀</button>
+    </div>
+
+    <div class="sidebar-body">
+      <!-- Basemap Selector -->
+      <section class="panel-group">
+        <div class="group-title">Basemap</div>
+        <div class="basemap-grid">
+          <button class="basemap-btn active" data-basemap="satellite">Satellite</button>
+          <button class="basemap-btn" data-basemap="osm">OSM Street</button>
+          <button class="basemap-btn" data-basemap="topo">Topo</button>
+          <button class="basemap-btn" data-basemap="dark">Dark</button>
+        </div>
+      </section>
+
+      <!-- Drone Survey Rasters -->
+      <section class="panel-group">
+        <div class="group-title">Drone Rasters (DEM &amp; Ortho)</div>
+
+        <div class="layer-row">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-terrain" checked />
+            <span>3D DEM Terrain</span>
+          </label>
+          <span class="tag" id="tag-dem-src">DEM</span>
+        </div>
+        <div class="slider-row">
+          <span>Vertical Exaggeration</span>
+          <input type="range" id="rng-exag" min="1.0" max="3.5" step="0.1" value="1.5" />
+          <span class="mono-val" id="val-exag">1.5x</span>
+        </div>
+
+        <div class="layer-row">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-hillshade" checked />
+            <span>DEM Hillshade</span>
+          </label>
+        </div>
+        <div class="slider-row">
+          <span>Hillshade Intensity</span>
+          <input type="range" id="rng-hillshade" min="0" max="1" step="0.05" value="0.55" />
+          <span class="mono-val" id="val-hillshade">55%</span>
+        </div>
+
+        <div class="layer-row" id="row-dem-relief">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-dem-relief" checked />
+            <span>DEM Elevation Tint</span>
+          </label>
+          <span class="tag tag-muted" id="tag-relief-src">Optional</span>
+        </div>
+        <div class="slider-row" id="row-dem-relief-opacity">
+          <span>Tint Opacity</span>
+          <input type="range" id="rng-dem-relief" min="0" max="1" step="0.05" value="0.6" />
+          <span class="mono-val" id="val-dem-relief">60%</span>
+        </div>
+        <div class="elev-legend" id="row-dem-legend">
+          <span>207 m</span>
+          <div class="elev-ramp"></div>
+          <span>447 m</span>
+        </div>
+
+        <div class="layer-row">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-ortho" checked />
+            <span>Drone Orthomosaic</span>
+          </label>
+          <span class="tag tag-muted" id="tag-ortho-src">Checking</span>
+        </div>
+        <div class="slider-row">
+          <span>Ortho Opacity</span>
+          <input type="range" id="rng-ortho" min="0" max="1" step="0.05" value="1" />
+          <span class="mono-val" id="val-ortho">100%</span>
+        </div>
+      </section>
+
+      <!-- Engineering Vectors & Contours -->
+      <section class="panel-group">
+        <div class="group-title">Engineering Vectors &amp; Contours</div>
+
+        <div class="layer-row">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-contours" checked />
+            <span>Elevation Contours</span>
+          </label>
+          <select id="sel-contour-mode" class="mini-select" title="Contour density">
+            <option value="all">All</option>
+            <option value="major">Major (10m)</option>
+          </select>
+        </div>
+        <div class="slider-row">
+          <span>Contour Opacity</span>
+          <input type="range" id="rng-contours" min="0.1" max="1" step="0.05" value="0.75" />
+          <span class="mono-val" id="val-contours">75%</span>
+        </div>
+
+        <div class="layer-row">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-prow" checked />
+            <span class="swatch swatch-prow"></span>
+            <span>Design PROW Polygon</span>
+          </label>
+        </div>
+
+        <div class="layer-row">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-centerline" checked />
+            <span class="swatch swatch-cl"></span>
+            <span>Design Centerline</span>
+          </label>
+        </div>
+
+        <div class="layer-row">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-chainage" checked />
+            <span class="swatch swatch-ch"></span>
+            <span>Chainage Stations</span>
+          </label>
+          <select id="sel-chainage-filter" class="mini-select" title="Station label spacing">
+            <option value="all">All (50m)</option>
+            <option value="200">Every 200m</option>
+            <option value="500">Every 500m</option>
+          </select>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Floating Measurement Panel (shown when measuring) -->
+  <div id="measure-panel" class="measure-panel hidden">
+    <div class="measure-header">
+      <strong id="measure-mode-title">Distance Measurement</strong>
+      <button id="btn-measure-close" class="icon-btn" title="Exit measurement">✕</button>
+    </div>
+    <div class="measure-readout" id="measure-readout">Click on map to place points...</div>
+    <div class="measure-actions">
+      <button id="btn-measure-undo" class="mini-btn">Undo Point</button>
+      <button id="btn-measure-clear" class="mini-btn danger">Clear</button>
+    </div>
+  </div>
+
+  <!-- Bottom Longitudinal Elevation Profile Drawer -->
+  <section id="profile-drawer" class="profile-drawer">
+    <div class="profile-header">
+      <div class="profile-title">
+        <span>Longitudinal Ground Profile (Design Centerline)</span>
+        <span class="profile-stats" id="profile-stats">Min: — m · Max: — m · Length: — km</span>
+      </div>
+      <div class="profile-actions">
+        <span class="hint-text">Hover chart to track on 3D map · Click to fly to station</span>
+        <button id="btn-close-profile" class="icon-btn" title="Minimize Profile">▼</button>
+      </div>
+    </div>
+    <div class="profile-chart-wrap">
+      <canvas id="profile-chart"></canvas>
+    </div>
+  </section>
+
+  <!-- Bottom-Left Live Telemetry Bar -->
+  <footer class="telemetry-bar" id="telemetry-bar">
+    <div class="tele-item">
+      <span class="tele-lbl">Lat/Lon</span>
+      <span class="tele-val" id="tele-latlon">—</span>
+    </div>
+    <div class="tele-item">
+      <span class="tele-lbl">UTM 46N</span>
+      <span class="tele-val" id="tele-utm">—</span>
+    </div>
+    <div class="tele-item">
+      <span class="tele-lbl">DEM Elev</span>
+      <span class="tele-val accent-cyan" id="tele-elev">—</span>
+    </div>
+    <div class="tele-item">
+      <span class="tele-lbl">Nearest Ch.</span>
+      <span class="tele-val accent-amber" id="tele-chainage">—</span>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/utm.js"></script>
+  <script src="js/layers.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/tools.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

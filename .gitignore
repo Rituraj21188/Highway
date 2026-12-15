@@ -1,0 +1,11 @@
+# Ignore original raw QGIS exports and heavy GeoTIFFs (keep only GitHub-ready data/ files)
+/*.tif
+/*.qmd
+/*.aux.xml
+/ChainagePoints.geojson
+/DesignCenterline.geojson
+/DesignProwPolygon.geojson
+/contours.geojson
+*.mbtiles
+.DS_Store
+Thumbs.db
