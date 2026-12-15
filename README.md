@@ -21,7 +21,7 @@ An interactive, 100% static **3D GIS Web UI** built with **MapLibre GL JS**, **P
 
 ## Why Your 95 MB DEM + 64 MB Ortho Fit Directly in GitHub
 GitHub enforces a **100 MB per-file limit**. Raw GeoTIFFs are large, but converting them into **PMTiles** compresses them dramatically:
-- `Dimapur_DEM.tif` (95 MB) → `data/dem.pmtiles` (**~10–25 MB**)
+- `Survey_DEM.tif` (95 MB) → `data/dem.pmtiles` (**~10–25 MB**)
 - `Ortho.tif` (64 MB) → `data/ortho.pmtiles` (**~15–35 MB**)
 - Vectors (`chainage_points.geojson`, `design_centerline.geojson`, `design_prow_polygon.geojson`, `contours.geojson`) → **< 3 MB**
 
@@ -35,7 +35,7 @@ Everything fits inside one GitHub repository and deploys cleanly via GitHub Page
 Inside OSGeo4W Shell or a conda environment with `gdal`, `rio-rgbify`, and [`pmtiles`](https://github.com/protomaps/go-pmtiles/releases):
 ```bash
 python scripts/prepare_data.py \
-  --dem "path/to/Dimapur_DEM.tif" \
+  --dem "path/to/Survey_DEM.tif" \
   --ortho "path/to/Ortho.tif" \
   --centerline "path/to/Design_Centerline.shp" \
   --prow "path/to/Design_PROW_Polygon.shp" \
@@ -49,7 +49,7 @@ python scripts/prepare_data.py \
    - Format: **GeoJSON**, CRS: **`EPSG:4326`**, Coordinate precision: `6`
    - Save as `data/chainage_points.geojson`, `data/design_centerline.geojson`, `data/design_prow_polygon.geojson`.
 2. **Contours**:
-   - **Raster → Extraction → Contour** on `Dimapur_DEM` (`2m` interval, attribute `ELEV`).
+   - **Raster → Extraction → Contour** on your DEM (`2m` interval, attribute `ELEV`).
    - Export result to `EPSG:4326` GeoJSON as `data/contours.geojson`.
 3. **Orthomosaic**:
    - QGIS Processing Toolbox → **Generate XYZ tiles (MBTiles)** (`Format: WEBP`, `Quality: 80–85`, `Zoom 12–20`).

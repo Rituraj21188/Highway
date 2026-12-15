@@ -1,13 +1,13 @@
 /**
- * Configuration for the Dimapur Highway Drone Corridor 3D GIS Viewer (PKG-V).
+ * Configuration for the Highway Chainage 3D GIS Viewer.
  */
 window.VIEWER_CONFIG = {
-  projectTitle: "Dimapur Highway Drone Corridor (PKG-V)",
+  projectTitle: "Highway Chainage 3D Corridor",
   projectSubtitle: "Ch. 173+850 to 180+650 · 3D DEM, Contours, Ortho & Alignment",
   utmZone: 46,
   utmHemisphere: "N",
 
-  // Initial map camera centered on Dimapur corridor (auto-fits to centerline on load)
+  // Initial map camera centered on highway corridor (auto-fits to centerline on load)
   defaultCenter: [93.73836, 25.74042],
   defaultZoom: 14.2,
   defaultPitch: 52,
@@ -22,7 +22,7 @@ window.VIEWER_CONFIG = {
     profile: "data/profile.json",
   },
 
-  // Raster PMTiles generated from Dimapur_ortho.tif & DEM.tif
+  // Raster PMTiles
   rasters: {
     orthoPmtiles: "data/ortho.pmtiles",
     demPmtiles: "data/dem.pmtiles",

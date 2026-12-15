@@ -10,18 +10,18 @@
   const protocol = new pmtiles.Protocol();
   maplibregl.addProtocol("pmtiles", protocol.tile);
 
-  // Detect whether user's local ortho.pmtiles / dem.pmtiles have been placed in data/
+  // Detect whether PMTiles archives exist in data/
   const assets = await LayerManager.detectAssets(cfg);
 
   const statusPill = document.getElementById("data-status-pill");
   const statusText = document.getElementById("data-status-text");
   if (assets.hasOrtho && assets.hasDem) {
     statusPill.classList.add("ready");
-    statusText.textContent = "Drone Ortho + 3D DEM Active";
+    statusText.textContent = "Highway Ortho + 3D DEM Active";
   } else if (assets.hasDem || assets.hasOrtho) {
     statusPill.classList.add("ready");
-    statusText.textContent = `${assets.hasDem ? "Drone DEM" : "Demo DEM"} · ${
-      assets.hasOrtho ? "Drone Ortho" : "Ortho Pending"
+    statusText.textContent = `${assets.hasDem ? "Survey DEM" : "Demo DEM"} · ${
+      assets.hasOrtho ? "Survey Ortho" : "Ortho Pending"
     }`;
   } else {
     statusText.textContent = "Demo Mode (Drop dem.pmtiles & ortho.pmtiles into data/)";
@@ -62,7 +62,17 @@
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-right");
 
-  map.on("load", async () => {
+  map.on("error", (e) => {
+    if (e && e.error && !String(e.error.message || "").includes("AbortError")) {
+      console.warn("MapLibre notice:", e.error.message || e.error);
+    }
+  });
+
+  let uiInitialized = false;
+  const initUI = async () => {
+    if (uiInitialized) return;
+    uiInitialized = true;
+
     if (corridorBounds) {
       map.fitBounds(corridorBounds, {
         padding: { top: 90, bottom: 210, left: 320, right: 50 },
@@ -81,7 +91,11 @@
       corridorBounds
     );
     await ProfileDrawer.init(map, cfg);
-  });
+  };
+
+  // Initialize immediately on style.load (without stalling on external tile servers)
+  map.once("style.load", initUI);
+  map.once("load", initUI);
 
   // Live Cursor Telemetry: Lat/Lon, UTM, DEM Elevation, Nearest Chainage
   const elLatLon = document.getElementById("tele-latlon");
@@ -99,7 +113,8 @@
     elUtm.textContent = `${utm.easting.toFixed(0)}E, ${utm.northing.toFixed(0)}N`;
 
     const elev = map.queryTerrainElevation(e.lngLat, { exaggerated: false });
-    elElev.textContent = elev !== null && elev !== undefined ? `${elev.toFixed(1)} m` : "—";
+    elElev.textContent =
+      elev !== null && elev !== undefined && elev > -500 ? `${elev.toFixed(1)} m` : "—";
 
     if (chFeatures.length) {
       const cursorPt = turf.point([lng, lat]);

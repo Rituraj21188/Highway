@@ -66,6 +66,20 @@ window.LayerManager = {
             tileSize: 256,
             maxzoom: 15,
           },
+      "hillshade-dem": assets.hasDem
+        ? {
+            type: "raster-dem",
+            url: `pmtiles://${cfg.rasters.demPmtiles}`,
+            encoding: cfg.rasters.localDemEncoding,
+            tileSize: 256,
+          }
+        : {
+            type: "raster-dem",
+            tiles: [cfg.rasters.fallbackDemTiles],
+            encoding: cfg.rasters.fallbackDemEncoding,
+            tileSize: 256,
+            maxzoom: 15,
+          },
       contours: {
         type: "geojson",
         data: cfg.vectors.contours,
@@ -116,7 +130,7 @@ window.LayerManager = {
       {
         id: "dem-hillshade",
         type: "hillshade",
-        source: "terrain-dem",
+        source: "hillshade-dem",
         paint: {
           "hillshade-exaggeration": 0.55,
           "hillshade-shadow-color": "#020617",
@@ -130,7 +144,8 @@ window.LayerManager = {
         id: "dem-relief-layer",
         type: "raster",
         source: "dem-relief",
-        paint: { "raster-opacity": 0.6 },
+        layout: { visibility: "none" },
+        paint: { "raster-opacity": 0.65 },
       });
     }
 
@@ -196,7 +211,7 @@ window.LayerManager = {
           "symbol-placement": "line",
           "text-field": ["concat", ["to-string", ["get", cfg.contourElevationField]], " m"],
           "text-size": 10,
-          "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
+          "text-font": ["Noto Sans Medium"],
         },
         paint: {
           "text-color": "#fde68a",
@@ -245,7 +260,7 @@ window.LayerManager = {
           "text-offset": [0, -1.25],
           "text-anchor": "bottom",
           "text-allow-overlap": false,
-          "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
+          "text-font": ["Noto Sans Medium"],
         },
         paint: {
           "text-color": "#fef2f2",
@@ -308,7 +323,7 @@ window.LayerManager = {
 
     return {
       version: 8,
-      glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
+      glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
       sources,
       layers,
       terrain: {
@@ -337,6 +352,7 @@ window.LayerManager = {
     } else {
       reliefTag.textContent = "Color DEM";
       reliefTag.classList.remove("tag-muted");
+      document.getElementById("chk-dem-relief").checked = false;
     }
 
     // Basemap switching
