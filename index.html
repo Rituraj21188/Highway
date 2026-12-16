@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
   <title>Highway Chainage — 3D GIS Viewer</title>
 
   <!-- Fonts -->
@@ -69,6 +70,10 @@
 
     <!-- Toolbar Actions -->
     <div class="toolbar">
+      <button id="btn-mobile-layers" class="tool-btn mobile-only" title="Toggle Layers & Terrain">
+        <span class="btn-icon">☰</span>
+        <span>Layers</span>
+      </button>
       <button id="btn-2d3d" class="tool-btn active" title="Toggle 2D Plan / 3D Perspective">
         <span class="btn-icon">⛰</span>
         <span id="lbl-2d3d">3D View</span>
@@ -101,6 +106,9 @@
     <span class="status-dot"></span>
     <span id="data-status-text">Checking layers...</span>
   </div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
 
   <!-- Left Collapsible Layer Sidebar -->
   <aside id="sidebar" class="sidebar">

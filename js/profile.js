@@ -139,12 +139,21 @@ window.ProfileDrawer = {
     const btnClose = document.getElementById("btn-close-profile");
     const btnTop = document.getElementById("btn-profile");
 
-    const toggle = () => {
-      const minimized = drawer.classList.toggle("minimized");
+    const setMinimized = (minimized) => {
+      drawer.classList.toggle("minimized", minimized);
+      document.body.classList.toggle("profile-minimized", minimized);
       btnClose.textContent = minimized ? "▲" : "▼";
       btnTop.classList.toggle("active", !minimized);
+      if (!minimized && this.chart) {
+        setTimeout(() => this.chart.resize(), 50);
+      }
     };
 
+    if (window.innerWidth <= 768) {
+      setMinimized(true);
+    }
+
+    const toggle = () => setMinimized(!drawer.classList.contains("minimized"));
     btnClose.addEventListener("click", toggle);
     btnTop.addEventListener("click", toggle);
   },

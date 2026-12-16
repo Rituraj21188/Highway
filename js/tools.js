@@ -16,13 +16,53 @@ window.EngineeringTools = {
     this.setupPopups(map, cfg);
   },
 
+  getCorridorPadding() {
+    if (window.innerWidth <= 768) {
+      return { top: 118, bottom: 96, left: 20, right: 20 };
+    }
+    return { top: 90, bottom: 210, left: 320, right: 50 };
+  },
+
   setupSidebarToggle() {
     const sidebar = document.getElementById("sidebar");
     const btn = document.getElementById("btn-toggle-sidebar");
+    const btnMobile = document.getElementById("btn-mobile-layers");
+    const backdrop = document.getElementById("sidebar-backdrop");
+
+    const closeMobile = () => {
+      sidebar.classList.remove("mobile-open");
+      if (backdrop) backdrop.classList.add("hidden");
+      if (btnMobile) btnMobile.classList.remove("active");
+    };
+
+    const openMobile = () => {
+      sidebar.classList.add("mobile-open");
+      if (backdrop) backdrop.classList.remove("hidden");
+      if (btnMobile) btnMobile.classList.add("active");
+    };
+
     btn.addEventListener("click", () => {
-      const collapsed = sidebar.classList.toggle("collapsed");
-      btn.textContent = collapsed ? "▶" : "◀";
+      if (window.innerWidth <= 768) {
+        closeMobile();
+      } else {
+        const collapsed = sidebar.classList.toggle("collapsed");
+        btn.textContent = collapsed ? "▶" : "◀";
+      }
     });
+
+    if (btnMobile) {
+      btnMobile.addEventListener("click", () => {
+        if (sidebar.classList.contains("mobile-open")) {
+          closeMobile();
+        } else {
+          openMobile();
+        }
+      });
+    }
+
+    if (backdrop) {
+      backdrop.addEventListener("click", closeMobile);
+    }
   },
 
   setupViewButtons(map, corridorBounds) {
@@ -44,7 +84,7 @@ window.EngineeringTools = {
     document.getElementById("btn-reset").addEventListener("click", () => {
       if (corridorBounds) {
         map.fitBounds(corridorBounds, {
-          padding: { top: 90, bottom: 210, left: 320, right: 50 },
+          padding: this.getCorridorPadding(),
           pitch: is3D ? 50 : 0,
           bearing: is3D ? -15 : 0,
           duration: 900,
@@ -82,8 +122,8 @@ window.EngineeringTools = {
 
       map.flyTo({
         center: coords,
-        zoom: 17,
-        pitch: 58,
+        zoom: 15.8,
+        pitch: 55,
         duration: 950,
       });
 

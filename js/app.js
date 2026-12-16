@@ -75,7 +75,7 @@
 
     if (corridorBounds) {
       map.fitBounds(corridorBounds, {
-        padding: { top: 90, bottom: 210, left: 320, right: 50 },
+        padding: EngineeringTools.getCorridorPadding(),
         pitch: cfg.defaultPitch,
         bearing: cfg.defaultBearing,
         duration: 0,
@@ -105,14 +105,14 @@
 
   const chFeatures = chainageGeojson ? chainageGeojson.features : [];
 
-  map.on("mousemove", (e) => {
-    const { lng, lat } = e.lngLat;
+  const updateTelemetry = (lngLat) => {
+    const { lng, lat } = lngLat;
     elLatLon.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 
     const utm = UTM.latLonToUtm(lat, lng, cfg.utmZone);
     elUtm.textContent = `${utm.easting.toFixed(0)}E, ${utm.northing.toFixed(0)}N`;
 
-    const elev = map.queryTerrainElevation(e.lngLat, { exaggerated: false });
+    const elev = map.queryTerrainElevation(lngLat, { exaggerated: false });
     elElev.textContent =
       elev !== null && elev !== undefined && elev > -500 ? `${elev.toFixed(1)} m` : "—";
 
@@ -133,5 +133,8 @@
         elCh.textContent = "—";
       }
     }
-  });
+  };
+
+  map.on("mousemove", (e) => updateTelemetry(e.lngLat));
+  map.on("click", (e) => updateTelemetry(e.lngLat));
 })();
